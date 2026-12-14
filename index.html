@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pro-БГУТ: Студент на час — Пищевая безопасность</title>
+    <title>Pro-БГУТ: Студент на час — ПБ</title>
 
     <!-- Предзагрузка фонов для мгновенного переключения -->
     <link rel="preload" href="fon1.jpg" as="image">
@@ -414,7 +414,7 @@
             display: block;
         }
 
-        /* Удобная крестовина (D-pad) для мобильных */
+        /* Крестовина (D-pad) для мобильных */
         .maze-pad {
             display: none;
             grid-template-columns: repeat(3, 46px);
@@ -534,8 +534,8 @@
                 min-height: 100vh;
             }
             #game-container {
-                height: 82vh;
-                min-height: 400px;
+                height: 100vh;
+                min-height: 320px;
                 padding: 6px 12px;
             }
             .dialogue-box {
@@ -606,21 +606,22 @@
                 font-size: 0.7rem;
             }
 
-            /* Мини-игра 2 для телефонов — просторное поле слева + крестовина справа */
+            /* Мини-игра 2 для телефонов: строго квадратное поле по высоте экрана */
             #maze-minigame {
-                padding: 8px 12px !important;
-                width: 95vw !important;
-                max-height: 94vh !important;
+                padding: 8px 14px !important;
+                width: auto !important;
+                max-width: 96vw !important;
+                max-height: 96vh !important;
             }
             #maze-minigame .panel-header {
                 margin-bottom: 4px;
             }
             #maze-minigame h3 {
-                font-size: 0.88rem;
-                margin-bottom: 1px;
+                font-size: 0.85rem;
+                margin-bottom: 0;
             }
             #maze-minigame p {
-                font-size: 0.66rem;
+                display: none;
             }
             .maze-toolbar {
                 padding: 3px 10px;
@@ -633,26 +634,26 @@
             .maze-stage-box {
                 flex-direction: row;
                 align-items: center;
-                justify-content: space-between;
-                gap: 12px;
+                justify-content: center;
+                gap: 18px;
             }
             #maze-canvas {
-                width: auto !important;
-                flex: 1 1 auto;
-                max-width: calc(100% - 148px);
-                height: 215px !important;
+                width: 54vh !important;
+                height: 54vh !important;
+                max-width: 54vh !important;
+                flex: 0 0 auto;
             }
             .maze-pad {
                 display: grid;
-                grid-template-columns: repeat(3, 42px);
-                grid-template-rows: repeat(3, 36px);
-                gap: 4px;
+                grid-template-columns: repeat(3, 44px);
+                grid-template-rows: repeat(3, 38px);
+                gap: 5px;
                 flex-shrink: 0;
             }
             .maze-dir-btn {
-                width: 42px;
-                height: 36px;
-                font-size: 0.95rem;
+                width: 44px;
+                height: 38px;
+                font-size: 0.98rem;
                 border-radius: 8px;
             }
             .pad-center {
@@ -746,11 +747,11 @@
             </div>
             <div class="maze-toolbar">
                 <span>Собрано дочерних клеток: <strong id="collected-babies-count">0</strong> / 3</span>
-                <span class="maze-controls-hint">Управление: стрелки / WASD / кнопки</span>
+                <span class="maze-controls-hint">Управление: стрелки / WASD / клик по соседней клетке</span>
                 <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.78rem;" onclick="initMazeGame()">Сбросить лабиринт</button>
             </div>
             <div class="maze-stage-box">
-                <canvas id="maze-canvas" width="460" height="320"></canvas>
+                <canvas id="maze-canvas" width="360" height="360"></canvas>
                 <div class="maze-pad" aria-label="Управление клеткой-Мамой">
                     <button type="button" class="maze-dir-btn pad-up" onclick="moveMotherStep(0, -1)">↑</button>
                     <button type="button" class="maze-dir-btn pad-left" onclick="moveMotherStep(-1, 0)">←</button>
@@ -847,6 +848,18 @@
             });
         }
 
+        function syncMazeCanvasResolution() {
+            const canvas = document.getElementById('maze-canvas');
+            if (!canvas) return;
+            const rect = canvas.getBoundingClientRect();
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const targetSize = Math.max(140, Math.round((rect.width || 360) * dpr));
+            if (canvas.width !== targetSize || canvas.height !== targetSize) {
+                canvas.width = targetSize;
+                canvas.height = targetSize;
+            }
+        }
+
         // Проверка ориентации экрана для мобильных устройств
         function checkOrientation() {
             const warning = document.getElementById('orientation-warning');
@@ -854,6 +867,10 @@
                 warning.style.display = 'flex';
             } else {
                 warning.style.display = 'none';
+            }
+            if (document.getElementById('maze-minigame').style.display === 'block') {
+                syncMazeCanvasResolution();
+                drawMaze();
             }
         }
 
@@ -920,8 +937,9 @@
                 text: '',
                 action: () => {
                     dialogueBox.style.display = 'none';
-                    initMazeGame();
                     document.getElementById('maze-minigame').style.display = 'block';
+                    syncMazeCanvasResolution();
+                    initMazeGame();
                 }
             },
             win2: {
@@ -1249,6 +1267,7 @@
 
         function initMazeGame() {
             stopMazeEnemy();
+            syncMazeCanvasResolution();
             motherPos = { r: 1, c: 1 };
             mazeCompleted = false;
             babyCells = [
@@ -1419,7 +1438,7 @@
             drawSpriteOrCircle(ctx, mazeSprites.mother, mx, my, mRadius, '#ffd54f', true);
         }
 
-        // Свайпы по холсту лабиринта для удобной игры на сенсорных экранах
+        // Свайпы и тап по соседней клетке для удобного управления
         const mazeCanvasEl = document.getElementById('maze-canvas');
         if (mazeCanvasEl) {
             mazeCanvasEl.addEventListener('pointerdown', (e) => {
@@ -1433,11 +1452,27 @@
                 swipeStartX = null;
                 swipeStartY = null;
 
-                if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
-                if (Math.abs(dx) > Math.abs(dy)) {
-                    moveMotherStep(dx > 0 ? 1 : -1, 0);
+                if (Math.max(Math.abs(dx), Math.abs(dy)) >= 18) {
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        moveMotherStep(dx > 0 ? 1 : -1, 0);
+                    } else {
+                        moveMotherStep(0, dy > 0 ? 1 : -1);
+                    }
+                    return;
+                }
+
+                // Короткий тап: определяем клетку нажатия и делаем шаг в сторону центра клетки-Мамы или нажатой клетки
+                const rect = mazeCanvasEl.getBoundingClientRect();
+                const col = Math.floor(((e.clientX - rect.left) / rect.width) * MAZE_MAP[0].length);
+                const row = Math.floor(((e.clientY - rect.top) / rect.height) * MAZE_MAP.length);
+                const dCol = col - motherPos.c;
+                const dRow = row - motherPos.r;
+                if (dCol === 0 && dRow === 0) return;
+
+                if (Math.abs(dCol) > Math.abs(dRow)) {
+                    moveMotherStep(Math.sign(dCol), 0);
                 } else {
-                    moveMotherStep(0, dy > 0 ? 1 : -1);
+                    moveMotherStep(0, Math.sign(dRow));
                 }
             });
         }
