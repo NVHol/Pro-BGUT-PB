@@ -414,29 +414,40 @@
             display: block;
         }
 
+        /* Удобная крестовина (D-pad) для мобильных */
         .maze-pad {
             display: none;
-            gap: 6px;
+            grid-template-columns: repeat(3, 46px);
+            grid-template-rows: repeat(3, 36px);
+            gap: 5px;
             align-items: center;
-            justify-content: center;
+            justify-items: center;
         }
 
         .maze-dir-btn {
-            width: 44px;
-            height: 38px;
-            border-radius: 8px;
-            border: 1.5px solid #00bcd4;
-            background: #0e2438;
+            width: 46px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1.5px solid #00e5ff;
+            background: rgba(14, 36, 56, 0.95);
             color: #e0f7fc;
-            font-size: 1.1rem;
+            font-size: 1.05rem;
             font-weight: bold;
             cursor: pointer;
+            touch-action: manipulation;
         }
 
-        .maze-dir-btn:hover {
+        .maze-dir-btn:active {
             background: #00acc1;
             color: #050b14;
+            transform: scale(0.95);
         }
+
+        .pad-up { grid-column: 2; grid-row: 1; }
+        .pad-left { grid-column: 1; grid-row: 2; }
+        .pad-center { grid-column: 2; grid-row: 2; width: 22px; height: 22px; border-radius: 50%; background: rgba(0, 229, 255, 0.25); }
+        .pad-right { grid-column: 3; grid-row: 2; }
+        .pad-down { grid-column: 2; grid-row: 3; }
 
         /* --- ФИНАЛЬНЫЙ ЭКРАН ПОБЕДЫ И ТАБЛИЧКА ПЕРЕХОДА НА ШАГ 3 --- */
         #victory-panel {
@@ -595,36 +606,58 @@
                 font-size: 0.7rem;
             }
 
-            /* Мини-игра 2 для телефонов */
+            /* Мини-игра 2 для телефонов — просторное поле слева + крестовина справа */
             #maze-minigame {
-                padding: 10px 12px !important;
-                width: 94vw !important;
+                padding: 8px 12px !important;
+                width: 95vw !important;
+                max-height: 94vh !important;
             }
             #maze-minigame .panel-header {
-                margin-bottom: 5px;
+                margin-bottom: 4px;
             }
             #maze-minigame h3 {
-                font-size: 0.9rem;
-                margin-bottom: 2px;
+                font-size: 0.88rem;
+                margin-bottom: 1px;
             }
             #maze-minigame p {
-                font-size: 0.68rem;
+                font-size: 0.66rem;
             }
             .maze-toolbar {
-                padding: 4px 10px;
-                font-size: 0.7rem;
+                padding: 3px 10px;
+                font-size: 0.68rem;
                 margin-bottom: 6px;
             }
+            .maze-controls-hint {
+                display: none;
+            }
+            .maze-stage-box {
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-between;
+                gap: 12px;
+            }
             #maze-canvas {
-                height: 175px;
+                width: auto !important;
+                flex: 1 1 auto;
+                max-width: calc(100% - 148px);
+                height: 215px !important;
             }
             .maze-pad {
-                display: flex;
+                display: grid;
+                grid-template-columns: repeat(3, 42px);
+                grid-template-rows: repeat(3, 36px);
+                gap: 4px;
+                flex-shrink: 0;
             }
             .maze-dir-btn {
-                width: 34px;
-                height: 28px;
-                font-size: 0.85rem;
+                width: 42px;
+                height: 36px;
+                font-size: 0.95rem;
+                border-radius: 8px;
+            }
+            .pad-center {
+                width: 16px;
+                height: 16px;
             }
 
             /* Финальный экран победы для телефонов */
@@ -713,16 +746,17 @@
             </div>
             <div class="maze-toolbar">
                 <span>Собрано дочерних клеток: <strong id="collected-babies-count">0</strong> / 3</span>
-                <span>Управление: стрелки / WASD / кнопки</span>
+                <span class="maze-controls-hint">Управление: стрелки / WASD / кнопки</span>
                 <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.78rem;" onclick="initMazeGame()">Сбросить лабиринт</button>
             </div>
             <div class="maze-stage-box">
                 <canvas id="maze-canvas" width="460" height="320"></canvas>
-                <div class="maze-pad">
-                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(0, -1)">↑</button>
-                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(-1, 0)">←</button>
-                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(0, 1)">↓</button>
-                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(1, 0)">→</button>
+                <div class="maze-pad" aria-label="Управление клеткой-Мамой">
+                    <button type="button" class="maze-dir-btn pad-up" onclick="moveMotherStep(0, -1)">↑</button>
+                    <button type="button" class="maze-dir-btn pad-left" onclick="moveMotherStep(-1, 0)">←</button>
+                    <div class="pad-center" aria-hidden="true"></div>
+                    <button type="button" class="maze-dir-btn pad-right" onclick="moveMotherStep(1, 0)">→</button>
+                    <button type="button" class="maze-dir-btn pad-down" onclick="moveMotherStep(0, 1)">↓</button>
                 </div>
             </div>
         </div>
@@ -1196,13 +1230,15 @@
             [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
         ];
 
-        const CELL_SCALE = 2.56; // Увеличено на 60% повторно (1.6 * 1.6 = 2.56)
+        const CELL_SCALE = 2.56;
 
         let motherPos = { r: 1, c: 1 };
         let babyCells = [];
         let badCell = { r: 3, c: 5, dr: 0, dc: 1 };
         let mazeMoveTimer = null;
         let mazeCompleted = false;
+        let swipeStartX = null;
+        let swipeStartY = null;
 
         function stopMazeEnemy() {
             if (mazeMoveTimer) {
@@ -1364,7 +1400,6 @@
                 }
             }
 
-            // 3 дочерние клеточки
             babyCells.forEach((b) => {
                 if (b.collected) return;
                 const cx = (b.c + 0.5) * cellW;
@@ -1373,17 +1408,38 @@
                 drawSpriteOrCircle(ctx, mazeSprites.babies[b.spriteIdx], cx, cy, radius, b.color, false);
             });
 
-            // Враждебная клетка
             const bcx = (badCell.c + 0.5) * cellW;
             const bcy = (badCell.r + 0.5) * cellH;
             const bRadius = baseUnit * 0.30 * CELL_SCALE;
             drawSpriteOrCircle(ctx, mazeSprites.bad, bcx, bcy, bRadius, '#ff1744', false);
 
-            // Клетка-Мама
             const mx = (motherPos.c + 0.5) * cellW;
             const my = (motherPos.r + 0.5) * cellH;
             const mRadius = baseUnit * 0.34 * CELL_SCALE;
             drawSpriteOrCircle(ctx, mazeSprites.mother, mx, my, mRadius, '#ffd54f', true);
+        }
+
+        // Свайпы по холсту лабиринта для удобной игры на сенсорных экранах
+        const mazeCanvasEl = document.getElementById('maze-canvas');
+        if (mazeCanvasEl) {
+            mazeCanvasEl.addEventListener('pointerdown', (e) => {
+                swipeStartX = e.clientX;
+                swipeStartY = e.clientY;
+            });
+            mazeCanvasEl.addEventListener('pointerup', (e) => {
+                if (swipeStartX === null || swipeStartY === null) return;
+                const dx = e.clientX - swipeStartX;
+                const dy = e.clientY - swipeStartY;
+                swipeStartX = null;
+                swipeStartY = null;
+
+                if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    moveMotherStep(dx > 0 ? 1 : -1, 0);
+                } else {
+                    moveMotherStep(0, dy > 0 ? 1 : -1);
+                }
+            });
         }
 
         window.addEventListener('keydown', (e) => {
