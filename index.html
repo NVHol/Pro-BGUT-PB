@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pro-БГУТ: Студент на час — Пищевая безопасность</title>
+
+    <!-- Предзагрузка фонов для мгновенного переключения -->
+    <link rel="preload" href="fon1.jpg" as="image">
+    <link rel="preload" href="fon2.jpg" as="image">
+    <link rel="preload" href="fon3.jpg" as="image">
+    <link rel="preload" href="fon4.jpg" as="image">
+    <link rel="preload" href="fon5.jpg" as="image">
+
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        /* По умолчанию для компьютера — без прокрутки */
+        body {
+            background-color: #050b14;
+            color: #e0f7fc;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            transition: background-image 0.5s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 30px;
+        }
+
+        /* Затемнение для читаемости во время мини-игр; для чистых фонов отключается классом .no-dim */
+        #game-container::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(5, 11, 20, 0.25) 0%, rgba(5, 11, 20, 0.62) 100%);
+            pointer-events: none;
+            z-index: 1;
+            transition: opacity 0.35s ease;
+        }
+
+        #game-container.no-dim::before {
+            opacity: 0;
+        }
+
+        /* Предупреждение о портретной ориентации на мобильных */
+        #orientation-warning {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(5, 11, 20, 0.95);
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .rotate-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: rotatePhone 2s infinite ease-in-out;
+        }
+
+        @keyframes rotatePhone {
+            0% { transform: rotate(0deg); }
+            50% { transform: rotate(90deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* Диалоговое окно */
+        .dialogue-box {
+            background: rgba(5, 11, 20, 0.85);
+            border: 2px solid #00e5ff;
+            border-radius: 12px;
+            padding: 25px 35px;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto 20px auto;
+            box-shadow: 0 0 25px rgba(0, 229, 255, 0.4);
+            position: relative;
+            z-index: 10;
+            backdrop-filter: blur(5px);
+            cursor: pointer;
+        }
+
+        .dialogue-tag {
+            display: inline-block;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #ffb300;
+            background: rgba(255, 179, 0, 0.12);
+            border: 1px solid rgba(255, 179, 0, 0.45);
+            padding: 3px 10px;
+            border-radius: 999px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .dialogue-text {
+            font-size: 1.15rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            color: #b2ebf2;
+            min-height: 80px;
+            text-align: justify;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #00838f, #00acc1);
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 172, 193, 0.5);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #00acc1, #26c6da);
+            box-shadow: 0 0 15px rgba(38, 198, 218, 0.8);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(0, 188, 212, 0.16);
+            border: 1px solid #00e5ff;
+            color: #b2ebf2;
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(0, 229, 255, 0.28);
+            color: #fff;
+            box-shadow: none;
+        }
+
+        /* Экран ошибки */
+        #error-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255, 23, 68, 0.25);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            pointer-events: none;
+            animation: pulseError 0.5s infinite alternate;
+        }
+
+        @keyframes pulseError {
+            from { background: rgba(255, 23, 68, 0.1); }
+            to { background: rgba(255, 23, 68, 0.4); }
+        }
+
+        .error-icon {
+            font-size: 6.5rem;
+            color: #ff1744;
+            filter: drop-shadow(0 0 30px #ff1744);
+        }
+
+        .error-caption {
+            margin-top: 8px;
+            background: rgba(20, 5, 10, 0.9);
+            border: 1px solid #ff5252;
+            color: #ffcdd2;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        /* Общий стиль панелей мини-игр и финала */
+        .game-panel {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(10, 25, 41, 0.95);
+            border: 2px solid #00e5ff;
+            border-radius: 16px;
+            padding: 22px 26px;
+            z-index: 50;
+            display: none;
+            box-shadow: 0 0 40px rgba(0, 229, 255, 0.4);
+            max-width: 94vw;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            text-align: center;
+            margin-bottom: 12px;
+        }
+
+        .panel-header h3 {
+            color: #00e5ff;
+            font-size: 1.2rem;
+            margin-bottom: 4px;
+        }
+
+        .panel-header p {
+            color: #80deea;
+            font-size: 0.9rem;
+        }
+
+        /* --- МИНИ-ИГРА 1: СПАСЕНИЕ ПОЛЕЗНЫХ МИКРОБОВ --- */
+        #microbe-minigame {
+            width: 880px;
+        }
+
+        .microbe-topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            background: rgba(0, 188, 212, 0.12);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 8px;
+            padding: 8px 14px;
+            margin-bottom: 12px;
+            font-size: 0.92rem;
+            color: #e0f7fc;
+        }
+
+        .microbe-arena-wrap {
+            display: grid;
+            grid-template-columns: 1fr 230px;
+            gap: 16px;
+            align-items: stretch;
+        }
+
+        .petri-arena {
+            position: relative;
+            height: 370px;
+            border-radius: 18px;
+            border: 2px solid rgba(0, 229, 255, 0.55);
+            background: radial-gradient(circle at center, rgba(16, 62, 82, 0.78) 0%, rgba(6, 24, 40, 0.92) 100%);
+            overflow: hidden;
+            touch-action: none;
+        }
+
+        /* Зона колбы с фоном, имитирующим наполнение снизу вверх */
+        .flask-zone {
+            position: relative;
+            border-radius: 14px;
+            border: 2px dashed rgba(0, 230, 118, 0.65);
+            background: rgba(7, 33, 48, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 10px;
+            text-align: center;
+            overflow: hidden;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .flask-fill-bg {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 0%;
+            background: linear-gradient(180deg, rgba(0, 229, 255, 0.35) 0%, rgba(0, 230, 118, 0.55) 100%);
+            box-shadow: 0 -4px 18px rgba(0, 230, 118, 0.45);
+            transition: height 0.45s ease;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .flask-zone > *:not(.flask-fill-bg) {
+            position: relative;
+            z-index: 1;
+        }
+
+        .flask-zone.drag-over {
+            transform: scale(1.03);
+            border-color: #00e676;
+            box-shadow: 0 0 24px rgba(0, 230, 118, 0.55);
+        }
+
+        .flask-title {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: #69f0ae;
+        }
+
+        .flask-visual {
+            width: 116px;
+            height: 132px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .flask-visual img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+        }
+
+        .flask-hint {
+            font-size: 0.78rem;
+            color: #b2ebf2;
+            line-height: 1.3;
+        }
+
+        .flask-percent {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #00ffcc;
+            margin-top: 4px;
+        }
+
+        /* Увеличенные на 30% спрайты микробов */
+        .microbe-sprite {
+            position: absolute;
+            width: 75px;
+            height: 75px;
+            border-radius: 50%;
+            cursor: grab;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.12s ease;
+            z-index: 5;
+        }
+
+        .microbe-sprite:active,
+        .microbe-sprite.dragging {
+            cursor: grabbing;
+            transform: scale(1.12);
+            z-index: 200;
+        }
+
+        .microbe-sprite img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            pointer-events: none;
+            filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+        }
+
+        /* --- МИНИ-ИГРА 2: ДРОЖЖЕВОЙ ЛАБИРИНТ --- */
+        #maze-minigame {
+            width: 720px;
+        }
+
+        .maze-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            background: rgba(0, 188, 212, 0.12);
+            border: 1px solid rgba(0, 229, 255, 0.35);
+            border-radius: 8px;
+            padding: 8px 14px;
+            font-size: 0.9rem;
+        }
+
+        .maze-stage-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #maze-canvas {
+            width: 460px;
+            max-width: 100%;
+            height: 320px;
+            border-radius: 12px;
+            border: 2px solid #00e5ff;
+            background: #06182c;
+            touch-action: none;
+            display: block;
+        }
+
+        .maze-pad {
+            display: none;
+            gap: 6px;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .maze-dir-btn {
+            width: 44px;
+            height: 38px;
+            border-radius: 8px;
+            border: 1.5px solid #00bcd4;
+            background: #0e2438;
+            color: #e0f7fc;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .maze-dir-btn:hover {
+            background: #00acc1;
+            color: #050b14;
+        }
+
+        /* --- ФИНАЛЬНЫЙ ЭКРАН ПОБЕДЫ И ТАБЛИЧКА ПЕРЕХОДА НА ШАГ 3 --- */
+        #victory-panel {
+            width: 760px;
+            padding: 28px;
+            text-align: left;
+        }
+
+        .victory-status {
+            display: inline-block;
+            background: rgba(0, 230, 118, 0.16);
+            border: 1px solid #00e676;
+            color: #69f0ae;
+            font-size: 0.82rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 3px 12px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .victory-panel h2 {
+            color: #00e5ff;
+            font-size: 1.6rem;
+            margin-bottom: 10px;
+        }
+
+        .victory-panel h3 {
+            color: #80deea;
+            font-size: 1.05rem;
+            margin-top: 16px;
+            margin-bottom: 10px;
+        }
+
+        .competence-list {
+            list-style: none;
+            margin: 0 0 18px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            text-align: left;
+        }
+
+        .competence-list li {
+            background: rgba(0, 188, 212, 0.1);
+            border-left: 4px solid #00e5ff;
+            padding: 10px 14px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.92rem;
+            line-height: 1.45;
+        }
+
+        .competence-list li strong {
+            color: #00e5ff;
+        }
+
+        .step3-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            background: rgba(7, 25, 44, 0.9);
+            border: 1.5px solid rgba(0, 229, 255, 0.5);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .step3-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(0, 229, 255, 0.2);
+            vertical-align: middle;
+        }
+
+        .step3-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Адаптация ТОЛЬКО для телефонов в горизонтальном режиме */
+        @media (max-height: 500px) {
+            body {
+                overflow-y: auto;
+                overflow-x: hidden;
+                height: auto;
+                min-height: 100vh;
+            }
+            #game-container {
+                height: 82vh;
+                min-height: 400px;
+                padding: 6px 12px;
+            }
+            .dialogue-box {
+                padding: 6px 12px;
+                margin-bottom: 2px;
+            }
+            .dialogue-tag {
+                font-size: 0.62rem;
+                padding: 1px 7px;
+                margin-bottom: 2px;
+            }
+            .dialogue-text {
+                font-size: 0.8rem;
+                line-height: 1.25;
+                min-height: 28px;
+                margin-bottom: 3px;
+            }
+            .btn {
+                padding: 4px 12px;
+                font-size: 0.78rem;
+            }
+
+            /* Мини-игра 1 для телефонов */
+            #microbe-minigame {
+                padding: 10px 12px !important;
+                width: 94vw !important;
+            }
+            #microbe-minigame .panel-header {
+                margin-bottom: 5px;
+            }
+            #microbe-minigame h3 {
+                font-size: 0.9rem;
+                margin-bottom: 2px;
+            }
+            #microbe-minigame p {
+                font-size: 0.68rem;
+            }
+            .microbe-topbar {
+                padding: 4px 10px;
+                font-size: 0.7rem;
+                margin-bottom: 6px;
+            }
+            .microbe-arena-wrap {
+                grid-template-columns: 1fr 136px;
+                gap: 8px;
+            }
+            .petri-arena {
+                height: 215px;
+            }
+            .microbe-sprite {
+                width: 49px;
+                height: 49px;
+            }
+            .flask-zone {
+                padding: 6px;
+            }
+            .flask-title {
+                font-size: 0.68rem;
+            }
+            .flask-visual {
+                width: 66px;
+                height: 76px;
+            }
+            .flask-hint {
+                font-size: 0.62rem;
+            }
+            .flask-percent {
+                font-size: 0.7rem;
+            }
+
+            /* Мини-игра 2 для телефонов */
+            #maze-minigame {
+                padding: 10px 12px !important;
+                width: 94vw !important;
+            }
+            #maze-minigame .panel-header {
+                margin-bottom: 5px;
+            }
+            #maze-minigame h3 {
+                font-size: 0.9rem;
+                margin-bottom: 2px;
+            }
+            #maze-minigame p {
+                font-size: 0.68rem;
+            }
+            .maze-toolbar {
+                padding: 4px 10px;
+                font-size: 0.7rem;
+                margin-bottom: 6px;
+            }
+            #maze-canvas {
+                height: 175px;
+            }
+            .maze-pad {
+                display: flex;
+            }
+            .maze-dir-btn {
+                width: 34px;
+                height: 28px;
+                font-size: 0.85rem;
+            }
+
+            /* Финальный экран победы для телефонов */
+            #victory-panel {
+                padding: 12px 15px !important;
+                width: 94vw !important;
+                max-height: 85vh !important;
+            }
+            #victory-panel h2 {
+                font-size: 1rem !important;
+                margin-bottom: 6px !important;
+            }
+            #victory-panel > p {
+                font-size: 0.75rem !important;
+                margin-bottom: 8px !important;
+            }
+            #victory-panel h3 {
+                font-size: 0.82rem !important;
+                margin-top: 8px !important;
+                margin-bottom: 6px !important;
+            }
+            .competence-list {
+                margin: 0 0 8px 0 !important;
+                gap: 6px !important;
+            }
+            .competence-list li {
+                padding: 6px 10px !important;
+                font-size: 0.72rem !important;
+                line-height: 1.3 !important;
+            }
+            .step3-table td {
+                padding: 6px 10px !important;
+                font-size: 0.72rem !important;
+            }
+            #victory-panel .btn {
+                margin-top: 6px !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Экран предупреждения о повороте телефона -->
+    <div id="orientation-warning">
+        <div class="rotate-icon">📱🔄</div>
+        <h2 style="color: #00e5ff; margin-bottom: 10px;">Пожалуйста, поверните устройство</h2>
+        <p style="color: #b2ebf2; font-size: 1rem; max-width: 400px;">Для прохождения квеста и комфортной игры расположите экран телефона горизонтально.</p>
+    </div>
+
+    <div id="game-container" class="no-dim" style="background-image: url('fon1.jpg');">
+
+        <div id="error-overlay">
+            <div class="error-icon">⚠️</div>
+            <div class="error-caption" id="error-text">Ошибка контроля качества!</div>
+        </div>
+
+        <!-- МИНИ-ИГРА 1: СПАСЕНИЕ ПОЛЕЗНЫХ МИКРОБОВ -->
+        <div id="microbe-minigame" class="game-panel">
+            <div class="panel-header">
+                <h3>Спасение полезных микробов</h3>
+                <p>Схватите и перетащите в колбу всех <strong>6 полезных микроорганизмов</strong>. Вредные бактерии в колбу класть нельзя!</p>
+            </div>
+            <div class="microbe-topbar">
+                <span>Спасено полезных микробов: <strong id="saved-microbes-count">0</strong> / 6</span>
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.8rem;" onclick="initMicrobeGame()">Перезапустить</button>
+            </div>
+            <div class="microbe-arena-wrap">
+                <div class="petri-arena" id="petri-arena"></div>
+                <div class="flask-zone" id="flask-zone">
+                    <div class="flask-fill-bg" id="flask-fill-bg"></div>
+                    <div class="flask-title">Колба полезных культур</div>
+                    <div class="flask-visual" id="flask-visual"></div>
+                    <div>
+                        <div class="flask-hint">Перетащите сюда полезных микробов</div>
+                        <div class="flask-percent" id="flask-percent">Наполнение: 0%</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- МИНИ-ИГРА 2: ДРОЖЖЕВОЙ ЛАБИРИНТ -->
+        <div id="maze-minigame" class="game-panel">
+            <div class="panel-header">
+                <h3>Дрожжевой лабиринт</h3>
+                <p>Проведите клетку-Маму к <strong>3 дочерним клеткам</strong> и избегайте столкновения с вредной клеткой!</p>
+            </div>
+            <div class="maze-toolbar">
+                <span>Собрано дочерних клеток: <strong id="collected-babies-count">0</strong> / 3</span>
+                <span>Управление: стрелки / WASD / кнопки</span>
+                <button type="button" class="btn btn-secondary" style="padding: 5px 12px; font-size: 0.78rem;" onclick="initMazeGame()">Сбросить лабиринт</button>
+            </div>
+            <div class="maze-stage-box">
+                <canvas id="maze-canvas" width="460" height="320"></canvas>
+                <div class="maze-pad">
+                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(0, -1)">↑</button>
+                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(-1, 0)">←</button>
+                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(0, 1)">↓</button>
+                    <button type="button" class="maze-dir-btn" onclick="moveMotherStep(1, 0)">→</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ФИНАЛЬНЫЙ ЭКРАН ПОБЕДЫ -->
+        <div id="victory-panel" class="game-panel">
+            <div class="victory-status">Лаборатория спасена</div>
+            <h2>Баланс микрофлоры восстановлен!</h2>
+            <p style="margin-bottom: 12px; color: #b2ebf2;">Полезные микроорганизмы собраны в колбу, а дрожжевая популяция воссоединилась в лабиринте. Пищевое производство под надёжным контролем качества.</p>
+            <h3>Чему научила игра (специальность «Пищевая безопасность»):</h3>
+            <ul class="competence-list">
+                <li><strong>Отбор полезной микрофлоры:</strong> Умение отличать полезные производственные микроорганизмы от нежелательных бактерий при контроле сырья и заквасок.</li>
+                <li><strong>Поддержание популяции и процессов брожения:</strong> Понимание того, как важно сохранять жизнеспособность дрожжевых культур на этапах производства.</li>
+                <li><strong>Ответственность технолога пищевой безопасности:</strong> Быстрая реакция на внештатные ситуации в лаборатории ради качества и безопасности продуктов.</li>
+            </ul>
+
+            <table class="step3-table">
+                <tr>
+                    <td>
+                        <div style="font-weight: 700; color: #00e5ff; font-size: 0.95rem;">Переход к следующему этапу Pro-БГУТ</div>
+                        <div style="color: #00ffcc; font-size: 0.82rem; margin-top: 2px;">📱 Поверните телефон вертикально для комфортного просмотра Шага 3</div>
+                    </td>
+                    <td style="text-align: right; white-space: nowrap;">
+                        <a href="https://nvhol.github.io/Pro-BGUT/testdrive.html" class="btn">ПЕРЕЙТИ НА ШАГ 3</a>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Диалоговое окно сюжета -->
+        <div class="dialogue-box" id="dialogue-box" onclick="handleDialogueClick()" style="display: none;">
+            <div class="dialogue-tag" id="dialogue-tag">Лаборатория контроля качества</div>
+            <div class="dialogue-text" id="dialogue-text"></div>
+            <button type="button" class="btn" id="next-btn" onclick="event.stopPropagation(); nextStage();" style="display: none;">ПРОДОЛЖИТЬ</button>
+        </div>
+
+    </div>
+
+    <script>
+        const ASSETS = {
+            goodMicrobes: [
+                'good1.png',
+                'good2.png',
+                'good3.png',
+                'good4.png',
+                'good5.png',
+                'good6.png'
+            ],
+            badMicrobes: [
+                'bad1.png',
+                'bad2.png',
+                'bad3.png',
+                'bad4.png',
+                'bad5.png',
+                'bad6.png'
+            ],
+            flask: 'flask.png',
+            motherCell: 'mother_cell.png',
+            babyCells: [
+                'baby_cell1.png',
+                'baby_cell2.png',
+                'baby_cell3.png'
+            ],
+            badCell: 'bad_cell.png'
+        };
+
+        // Загрузка PNG-картинок для лабиринта
+        const mazeSprites = {
+            mother: new Image(),
+            babies: [new Image(), new Image(), new Image()],
+            bad: new Image()
+        };
+
+        function loadMazeSprites() {
+            mazeSprites.mother.src = ASSETS.motherCell;
+            ASSETS.babyCells.forEach((src, i) => {
+                mazeSprites.babies[i].src = src;
+            });
+            mazeSprites.bad.src = ASSETS.badCell;
+
+            const allImgs = [mazeSprites.mother, ...mazeSprites.babies, mazeSprites.bad];
+            allImgs.forEach((img) => {
+                img.onload = () => {
+                    if (document.getElementById('maze-minigame').style.display === 'block') {
+                        drawMaze();
+                    }
+                };
+            });
+        }
+
+        // Проверка ориентации экрана для мобильных устройств
+        function checkOrientation() {
+            const warning = document.getElementById('orientation-warning');
+            if (window.innerWidth < 900 && window.innerHeight > window.innerWidth) {
+                warning.style.display = 'flex';
+            } else {
+                warning.style.display = 'none';
+            }
+        }
+
+        window.addEventListener('resize', checkOrientation);
+        window.addEventListener('DOMContentLoaded', () => {
+            checkOrientation();
+            renderFlaskVisual();
+            loadMazeSprites();
+        });
+
+        let currentStage = 'intro';
+        const container = document.getElementById('game-container');
+        const dialogueText = document.getElementById('dialogue-text');
+        const dialogueBox = document.getElementById('dialogue-box');
+        const nextBtn = document.getElementById('next-btn');
+        const errorOverlay = document.getElementById('error-overlay');
+        const errorText = document.getElementById('error-text');
+
+        let typingInterval = null;
+        let isTyping = false;
+        let fullCurrentText = '';
+        let stageTimeout = null;
+
+        const stages = {
+            intro: {
+                bg: 'fon1.jpg',
+                noDim: true,
+                tag: 'Лаборатория контроля качества',
+                text: 'Представьте мир, в котором работа пищевого производства зависит от невидимых глазу помощников — полезных микроорганизмов. В лаборатории контроля качества произошёл переполох, и вам предстоит спасти ситуацию, пройдя два испытания!',
+                action: () => {
+                    dialogueBox.style.display = 'none';
+                    stageTimeout = setTimeout(() => {
+                        dialogueBox.style.display = 'block';
+                        typeWriter(stages.intro.text);
+                    }, 1000);
+                }
+            },
+            game1: {
+                bg: 'fon2.jpg',
+                noDim: false,
+                text: '',
+                action: () => {
+                    dialogueBox.style.display = 'none';
+                    initMicrobeGame();
+                    document.getElementById('microbe-minigame').style.display = 'block';
+                }
+            },
+            win1: {
+                bg: 'fon3.jpg',
+                noDim: true,
+                tag: 'Дрожжевой лабиринт',
+                text: 'Отлично! Полезные микроорганизмы спасены и собраны в колбу. Но в суматохе крупная дрожжевая клетка-Мама потерялась в лабиринте и не может найти своих 3 дочерних клеточек — а по ходам уже бродит опасная клетка. Помогите клетке-Маме собрать всех малышей и не столкнуться с ней!',
+                action: () => {
+                    dialogueBox.style.display = 'none';
+                    stageTimeout = setTimeout(() => {
+                        dialogueBox.style.display = 'block';
+                        typeWriter(stages.win1.text);
+                    }, 1000);
+                }
+            },
+            game2: {
+                bg: 'fon4.jpg',
+                noDim: false,
+                text: '',
+                action: () => {
+                    dialogueBox.style.display = 'none';
+                    initMazeGame();
+                    document.getElementById('maze-minigame').style.display = 'block';
+                }
+            },
+            win2: {
+                bg: 'fon5.jpg',
+                noDim: true,
+                text: '',
+                action: () => {
+                    dialogueBox.style.display = 'none';
+                    stageTimeout = setTimeout(() => {
+                        document.getElementById('victory-panel').style.display = 'block';
+                    }, 1000);
+                }
+            }
+        };
+
+        function typeWriter(text) {
+            fullCurrentText = text;
+            dialogueText.innerHTML = '';
+            nextBtn.style.display = 'none';
+            isTyping = true;
+            let i = 0;
+            if (typingInterval) clearInterval(typingInterval);
+
+            typingInterval = setInterval(() => {
+                if (i < text.length) {
+                    dialogueText.innerHTML += text.charAt(i);
+                    i++;
+                } else {
+                    clearInterval(typingInterval);
+                    isTyping = false;
+                    nextBtn.style.display = 'inline-block';
+                }
+            }, 25);
+        }
+
+        function handleDialogueClick() {
+            if (isTyping) {
+                if (typingInterval) clearInterval(typingInterval);
+                dialogueText.innerHTML = fullCurrentText;
+                isTyping = false;
+                nextBtn.style.display = 'inline-block';
+            }
+        }
+
+        function goToStage(stageKey) {
+            if (stageTimeout) {
+                clearTimeout(stageTimeout);
+                stageTimeout = null;
+            }
+            currentStage = stageKey;
+            const stage = stages[currentStage];
+            container.style.backgroundImage = `url('${stage.bg}')`;
+            if (stage.noDim) {
+                container.classList.add('no-dim');
+            } else {
+                container.classList.remove('no-dim');
+            }
+            if (stage.tag) {
+                document.getElementById('dialogue-tag').textContent = stage.tag;
+            }
+            stage.action();
+        }
+
+        function nextStage() {
+            if (currentStage === 'intro') {
+                goToStage('game1');
+            } else if (currentStage === 'win1') {
+                goToStage('game2');
+            }
+        }
+
+        function triggerErrorAnimation(message = 'Внимание! Ошибка контроля качества!') {
+            errorText.textContent = message;
+            errorOverlay.style.display = 'flex';
+            setTimeout(() => {
+                errorOverlay.style.display = 'none';
+            }, 1100);
+        }
+
+        // --- КОЛБА И НАПОЛНЕНИЕ ФОНА ЗА НЕЙ ---
+        function renderFlaskVisual() {
+            const box = document.getElementById('flask-visual');
+            box.innerHTML = `<img src="${ASSETS.flask}" alt="Колба" onerror="this.style.display='none'">`;
+        }
+
+        function updateFlaskFill(savedCount) {
+            const pct = Math.min(100, Math.round((savedCount / 6) * 100));
+            const fillBg = document.getElementById('flask-fill-bg');
+            const pctText = document.getElementById('flask-percent');
+            if (fillBg) {
+                fillBg.style.height = `${pct}%`;
+            }
+            if (pctText) {
+                pctText.textContent = `Наполнение: ${pct}%`;
+            }
+        }
+
+        // --- МИНИ-ИГРА 1: СПАСЕНИЕ ПОЛЕЗНЫХ МИКРОБОВ ---
+        let microbeAnimFrame = null;
+        let microbes = [];
+        let savedGoodCount = 0;
+        let activeDragMicrobe = null;
+        let dragGrabOffsetX = 0;
+        let dragGrabOffsetY = 0;
+
+        function initMicrobeGame() {
+            if (microbeAnimFrame) {
+                cancelAnimationFrame(microbeAnimFrame);
+                microbeAnimFrame = null;
+            }
+
+            const arena = document.getElementById('petri-arena');
+            arena.innerHTML = '';
+            savedGoodCount = 0;
+            activeDragMicrobe = null;
+            document.getElementById('saved-microbes-count').textContent = '0';
+            updateFlaskFill(0);
+
+            const arenaRect = arena.getBoundingClientRect();
+            const width = arenaRect.width > 100 ? arenaRect.width : 580;
+            const height = arenaRect.height > 80 ? arenaRect.height : 370;
+            const spriteSize = window.innerHeight <= 500 ? 49 : 75;
+
+            microbes = [];
+
+            const items = [];
+            for (let i = 0; i < 6; i++) items.push({ kind: 'good', idx: i });
+            for (let i = 0; i < 6; i++) items.push({ kind: 'bad', idx: i });
+
+            items.forEach((meta, index) => {
+                const el = document.createElement('div');
+                el.className = 'microbe-sprite';
+                el.style.width = `${spriteSize}px`;
+                el.style.height = `${spriteSize}px`;
+
+                const imgSrc = meta.kind === 'good'
+                    ? ASSETS.goodMicrobes[meta.idx]
+                    : ASSETS.badMicrobes[meta.idx];
+
+                const img = document.createElement('img');
+                img.src = imgSrc;
+                img.alt = meta.kind === 'good' ? 'Полезный микроб' : 'Вредная бактерия';
+                el.appendChild(img);
+
+                const x = 12 + ((index * 107) % Math.max(40, width - spriteSize - 24));
+                const y = 12 + ((index * 73) % Math.max(40, height - spriteSize - 24));
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 0.85 + (index % 3) * 0.35;
+
+                const obj = {
+                    id: index,
+                    kind: meta.kind,
+                    el,
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: spriteSize,
+                    saved: false
+                };
+
+                el.style.position = 'absolute';
+                el.style.left = `${x}px`;
+                el.style.top = `${y}px`;
+
+                el.addEventListener('pointerdown', (e) => startDragMicrobe(e, obj));
+                arena.appendChild(el);
+                microbes.push(obj);
+            });
+
+            stepMicrobes();
+        }
+
+        function startDragMicrobe(e, obj) {
+            if (obj.saved) return;
+            e.preventDefault();
+            activeDragMicrobe = obj;
+
+            const rect = obj.el.getBoundingClientRect();
+            dragGrabOffsetX = e.clientX - rect.left;
+            dragGrabOffsetY = e.clientY - rect.top;
+
+            obj.el.classList.add('dragging');
+            obj.el.style.position = 'fixed';
+            obj.el.style.left = `${rect.left}px`;
+            obj.el.style.top = `${rect.top}px`;
+            document.body.appendChild(obj.el);
+
+            window.addEventListener('pointermove', onDragMicrobe);
+            window.addEventListener('pointerup', endDragMicrobe);
+        }
+
+        function onDragMicrobe(e) {
+            if (!activeDragMicrobe) return;
+            const left = e.clientX - dragGrabOffsetX;
+            const top = e.clientY - dragGrabOffsetY;
+            activeDragMicrobe.el.style.left = `${left}px`;
+            activeDragMicrobe.el.style.top = `${top}px`;
+
+            const flaskRect = document.getElementById('flask-zone').getBoundingClientRect();
+            const overFlask =
+                e.clientX >= flaskRect.left &&
+                e.clientX <= flaskRect.right &&
+                e.clientY >= flaskRect.top &&
+                e.clientY <= flaskRect.bottom;
+
+            document.getElementById('flask-zone').classList.toggle('drag-over', overFlask);
+        }
+
+        function endDragMicrobe(e) {
+            if (!activeDragMicrobe) return;
+            const obj = activeDragMicrobe;
+            activeDragMicrobe = null;
+            obj.el.classList.remove('dragging');
+
+            window.removeEventListener('pointermove', onDragMicrobe);
+            window.removeEventListener('pointerup', endDragMicrobe);
+
+            const flaskZone = document.getElementById('flask-zone');
+            const flaskRect = flaskZone.getBoundingClientRect();
+            flaskZone.classList.remove('drag-over');
+
+            const droppedInFlask =
+                e.clientX >= flaskRect.left - 15 &&
+                e.clientX <= flaskRect.right + 15 &&
+                e.clientY >= flaskRect.top - 15 &&
+                e.clientY <= flaskRect.bottom + 15;
+
+            if (droppedInFlask) {
+                if (obj.kind === 'good') {
+                    obj.saved = true;
+                    obj.el.remove();
+                    savedGoodCount++;
+                    document.getElementById('saved-microbes-count').textContent = String(savedGoodCount);
+                    updateFlaskFill(savedGoodCount);
+
+                    if (savedGoodCount >= 6) {
+                        if (microbeAnimFrame) cancelAnimationFrame(microbeAnimFrame);
+                        setTimeout(() => {
+                            document.getElementById('microbe-minigame').style.display = 'none';
+                            goToStage('win1');
+                        }, 450);
+                    }
+                    return;
+                } else {
+                    triggerErrorAnimation('Это вредная бактерия! Не кладите её в колбу с полезными культурами.');
+                }
+            }
+
+            const arena = document.getElementById('petri-arena');
+            const arenaRect = arena.getBoundingClientRect();
+            obj.el.style.position = 'absolute';
+            arena.appendChild(obj.el);
+
+            const maxX = Math.max(6, arenaRect.width - obj.size - 6);
+            const maxY = Math.max(6, arenaRect.height - obj.size - 6);
+            obj.x = Math.min(maxX, Math.max(6, (e.clientX - arenaRect.left) - dragGrabOffsetX));
+            obj.y = Math.min(maxY, Math.max(6, (e.clientY - arenaRect.top) - dragGrabOffsetY));
+            obj.el.style.left = `${obj.x}px`;
+            obj.el.style.top = `${obj.y}px`;
+        }
+
+        function stepMicrobes() {
+            const arena = document.getElementById('petri-arena');
+            const w = arena.clientWidth || 580;
+            const h = arena.clientHeight || 370;
+
+            microbes.forEach((m) => {
+                if (m.saved || m === activeDragMicrobe) return;
+                m.x += m.vx;
+                m.y += m.vy;
+
+                if (m.x <= 4) {
+                    m.x = 4;
+                    m.vx = Math.abs(m.vx);
+                } else if (m.x >= w - m.size - 4) {
+                    m.x = w - m.size - 4;
+                    m.vx = -Math.abs(m.vx);
+                }
+
+                if (m.y <= 4) {
+                    m.y = 4;
+                    m.vy = Math.abs(m.vy);
+                } else if (m.y >= h - m.size - 4) {
+                    m.y = h - m.size - 4;
+                    m.vy = -Math.abs(m.vy);
+                }
+
+                m.el.style.left = `${m.x}px`;
+                m.el.style.top = `${m.y}px`;
+            });
+
+            microbeAnimFrame = requestAnimationFrame(stepMicrobes);
+        }
+
+        // --- МИНИ-ИГРА 2: ДРОЖЖЕВОЙ ЛАБИРИНТ ---
+        const MAZE_MAP = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 0, 0, 0, 1, 0, 0, 0, 0, 1],
+            [1, 0, 1, 0, 1, 0, 1, 1, 0, 1],
+            [1, 0, 1, 0, 0, 0, 0, 1, 0, 1],
+            [1, 0, 1, 1, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 0, 1, 0, 0, 0, 1],
+            [1, 1, 1, 0, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 1, 0, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        const CELL_SCALE = 2.56; // Увеличено на 60% повторно (1.6 * 1.6 = 2.56)
+
+        let motherPos = { r: 1, c: 1 };
+        let babyCells = [];
+        let badCell = { r: 3, c: 5, dr: 0, dc: 1 };
+        let mazeMoveTimer = null;
+        let mazeCompleted = false;
+
+        function stopMazeEnemy() {
+            if (mazeMoveTimer) {
+                clearInterval(mazeMoveTimer);
+                mazeMoveTimer = null;
+            }
+        }
+
+        function initMazeGame() {
+            stopMazeEnemy();
+            motherPos = { r: 1, c: 1 };
+            mazeCompleted = false;
+            babyCells = [
+                { r: 1, c: 8, collected: false, color: '#ff8a80', spriteIdx: 0 },
+                { r: 5, c: 3, collected: false, color: '#80d8ff', spriteIdx: 1 },
+                { r: 7, c: 8, collected: false, color: '#ccff90', spriteIdx: 2 }
+            ];
+            badCell = { r: 3, c: 5, dr: 0, dc: 1 };
+            updateMazeCounter();
+            drawMaze();
+
+            mazeMoveTimer = setInterval(stepBadCell, 520);
+        }
+
+        function isPassable(r, c) {
+            return r >= 0 && r < MAZE_MAP.length && c >= 0 && c < MAZE_MAP[0].length && MAZE_MAP[r][c] === 0;
+        }
+
+        function stepBadCell() {
+            if (mazeCompleted) return;
+            const mazePanel = document.getElementById('maze-minigame');
+            if (!mazePanel || mazePanel.style.display !== 'block') return;
+
+            const dirs = [
+                { dr: -1, dc: 0 },
+                { dr: 1, dc: 0 },
+                { dr: 0, dc: -1 },
+                { dr: 0, dc: 1 }
+            ];
+
+            const candidates = dirs.filter(d => isPassable(badCell.r + d.dr, badCell.c + d.dc));
+            const forward = candidates.find(d => d.dr === badCell.dr && d.dc === badCell.dc);
+            if (forward && Math.random() < 0.72) {
+                badCell.r += forward.dr;
+                badCell.c += forward.dc;
+            } else if (candidates.length > 0) {
+                const nonReverse = candidates.filter(d => !(d.dr === -badCell.dr && d.dc === -badCell.dc));
+                const pool = nonReverse.length > 0 ? nonReverse : candidates;
+                const chosen = pool[Math.floor(Math.random() * pool.length)];
+                badCell.dr = chosen.dr;
+                badCell.dc = chosen.dc;
+                badCell.r += chosen.dr;
+                badCell.c += chosen.dc;
+            }
+
+            checkMazeCollisionWithBadCell();
+            drawMaze();
+        }
+
+        function checkMazeCollisionWithBadCell() {
+            if (mazeCompleted) return false;
+            if (motherPos.r === badCell.r && motherPos.c === badCell.c) {
+                mazeCompleted = true;
+                stopMazeEnemy();
+                triggerErrorAnimation('Столкновение с вредной клеткой! Попробуйте пройти лабиринт заново.');
+                setTimeout(() => {
+                    initMazeGame();
+                }, 900);
+                return true;
+            }
+            return false;
+        }
+
+        function updateMazeCounter() {
+            const count = babyCells.filter(b => b.collected).length;
+            document.getElementById('collected-babies-count').textContent = String(count);
+        }
+
+        function moveMotherStep(dc, dr) {
+            if (mazeCompleted) return;
+            const nr = motherPos.r + dr;
+            const nc = motherPos.c + dc;
+            if (isPassable(nr, nc)) {
+                motherPos.r = nr;
+                motherPos.c = nc;
+
+                if (checkMazeCollisionWithBadCell()) {
+                    drawMaze();
+                    return;
+                }
+
+                babyCells.forEach((b) => {
+                    if (!b.collected && b.r === motherPos.r && b.c === motherPos.c) {
+                        b.collected = true;
+                    }
+                });
+
+                updateMazeCounter();
+                drawMaze();
+
+                if (babyCells.every(b => b.collected)) {
+                    mazeCompleted = true;
+                    stopMazeEnemy();
+                    setTimeout(() => {
+                        document.getElementById('maze-minigame').style.display = 'none';
+                        goToStage('win2');
+                    }, 350);
+                }
+            }
+        }
+
+        function drawSpriteOrCircle(ctx, img, cx, cy, radius, fallbackColor, drawApron = false) {
+            if (img && img.complete && img.naturalWidth > 0) {
+                const size = radius * 2.15;
+                ctx.drawImage(img, cx - size / 2, cy - size / 2, size, size);
+                return;
+            }
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.fillStyle = fallbackColor;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ffffff';
+            ctx.stroke();
+
+            if (drawApron) {
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(cx - radius * 0.5, cy, radius, radius * 0.65);
+            }
+        }
+
+        function drawMaze() {
+            const canvas = document.getElementById('maze-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const rows = MAZE_MAP.length;
+            const cols = MAZE_MAP[0].length;
+            const cellW = canvas.width / cols;
+            const cellH = canvas.height / rows;
+            const baseUnit = Math.min(cellW, cellH);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const x = c * cellW;
+                    const y = r * cellH;
+                    if (MAZE_MAP[r][c] === 1) {
+                        ctx.fillStyle = '#12395b';
+                        ctx.fillRect(x, y, cellW, cellH);
+                        ctx.strokeStyle = '#00bcd4';
+                        ctx.lineWidth = 1.5;
+                        ctx.strokeRect(x + 0.5, y + 0.5, cellW - 1, cellH - 1);
+                    } else {
+                        ctx.fillStyle = '#071c30';
+                        ctx.fillRect(x, y, cellW, cellH);
+                    }
+                }
+            }
+
+            // 3 дочерние клеточки
+            babyCells.forEach((b) => {
+                if (b.collected) return;
+                const cx = (b.c + 0.5) * cellW;
+                const cy = (b.r + 0.5) * cellH;
+                const radius = baseUnit * 0.24 * CELL_SCALE;
+                drawSpriteOrCircle(ctx, mazeSprites.babies[b.spriteIdx], cx, cy, radius, b.color, false);
+            });
+
+            // Враждебная клетка
+            const bcx = (badCell.c + 0.5) * cellW;
+            const bcy = (badCell.r + 0.5) * cellH;
+            const bRadius = baseUnit * 0.30 * CELL_SCALE;
+            drawSpriteOrCircle(ctx, mazeSprites.bad, bcx, bcy, bRadius, '#ff1744', false);
+
+            // Клетка-Мама
+            const mx = (motherPos.c + 0.5) * cellW;
+            const my = (motherPos.r + 0.5) * cellH;
+            const mRadius = baseUnit * 0.34 * CELL_SCALE;
+            drawSpriteOrCircle(ctx, mazeSprites.mother, mx, my, mRadius, '#ffd54f', true);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            const mazePanel = document.getElementById('maze-minigame');
+            if (!mazePanel || mazePanel.style.display === 'none') return;
+
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                e.preventDefault();
+                moveMotherStep(0, -1);
+            } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                e.preventDefault();
+                moveMotherStep(0, 1);
+            } else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                e.preventDefault();
+                moveMotherStep(-1, 0);
+            } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                e.preventDefault();
+                moveMotherStep(1, 0);
+            }
+        });
+
+        window.onload = () => {
+            goToStage('intro');
+            checkOrientation();
+        };
+    </script>
+</body>
+</html>
